@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>わたしの頁</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      line-height: 1.8;
+      color: #2b2b2b;
+      background: #faf7f2;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 64px 24px;
+    }
+    h1 { margin-top: 0; }
+    .weather {
+      margin: 0 0 40px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .weather p { margin: 0; }
+    .weather small, .weather a { color: #666; }
+
+    /* 下の端を歩く黒猫 */
+    body { padding-bottom: 64px; } /* 一番下の文が猫に隠れないように */
+    #cat {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 72px;
+      height: 52px;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #cat:focus-visible { outline: 3px solid #d08a2e; border-radius: 8px; }
+    #cat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    #cat.left svg { transform: scaleX(-1); }
+    #cat .leg { animation: step 0.7s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top; }
+    #cat .leg.back { animation-direction: alternate-reverse; }
+    #cat .tail { animation: sway 1.6s ease-in-out infinite alternate; transform-origin: 15px 27px; }
+    #cat.still .leg { animation: none; }
+    @keyframes step { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+    @keyframes sway { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #cat .leg, #cat .tail { animation: none; }
+    }
+    #bubble {
+      position: fixed;
+      left: 0;
+      bottom: 62px;
+      box-sizing: border-box;
+      max-width: min(280px, calc(100vw - 16px));
+      padding: 8px 14px;
+      border-radius: 12px;
+      color: #fff;
+      background: #2b2b2b;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      pointer-events: none;
+    }
+    #bubble:empty { visibility: hidden; }
+    #bubble::after {
+      content: "";
+      position: absolute;
+      left: var(--tip, 50%);
+      top: 100%;
+      margin-left: -7px;
+      border: 7px solid transparent;
+      border-top-color: #2b2b2b;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="weather" aria-label="東京の今日の天気">
+      <p id="weather" aria-live="polite">東京の天気を調べています…</p>
+      <small>天気: <a href="https://open-meteo.com/">Open-Meteo</a></small>
+    </section>
+
+    <h1>わたしの頁</h1>
+    <p>2026年12月28日 GitHub Pages で公開した</p>
+    <p>はじめてのページです。これから少しずつ作っていきます。</p>
+
+    <h2>好きな物</h2>
+    <ul>
+      <li>（好きな物 一つ目）</li>
+      <li>（好きな物 二つ目）</li>
+      <li>（好きな物 三つ目）</li>
+    </ul>
+
+    <h2>今作りたい物</h2>
+    <p>（今作りたい物を一行で）</p>
+
+    <h2>さいきんの覚え書き</h2>
+    <ul id="memos">
+      <li>2026-12-28 はじめて道具を作った</li>
+    </ul>
+  </main>
+
+  <div id="bubble" role="status"></div>
+  <button id="cat" type="button" aria-label="黒猫。押すと覚え書きを一つ話す">
+    <svg viewBox="0 0 72 52" aria-hidden="true">
+      <g fill="none" stroke="#1c1c1c" stroke-linecap="round">
+        <path class="tail" d="M15 27 C6 26 3 18 7 8" stroke-width="4.5"/>
+        <g stroke-width="5">
+          <path class="leg back" d="M21 34 V48"/>
+          <path class="leg" d="M17 34 V48"/>
+          <path class="leg" d="M45 34 V48"/>
+          <path class="leg back" d="M41 34 V48"/>
+        </g>
+      </g>
+      <g fill="#1c1c1c">
+        <rect x="11" y="21" width="40" height="18" rx="9"/>
+        <path d="M45 14 L45 2 L54 8 Z M65 14 L65 2 L56 8 Z" stroke="#1c1c1c" stroke-width="1.5" stroke-linejoin="round"/>
+        <ellipse cx="55" cy="17" rx="12.5" ry="11"/>
+      </g>
+      <g fill="#f4c542">
+        <ellipse cx="52" cy="16" rx="2.6" ry="3"/>
+        <ellipse cx="61" cy="16" rx="2.6" ry="3"/>
+      </g>
+      <g fill="#1c1c1c">
+        <ellipse cx="52.6" cy="16" rx="0.9" ry="2.4"/>
+        <ellipse cx="61.6" cy="16" rx="0.9" ry="2.4"/>
+      </g>
+      <path d="M55.5 21 H58.5 L57 22.8 Z" fill="#e79a9a"/>
+    </svg>
+  </button>
+
+  <script>
+    // 東京の今日の天気を Open-Meteo から取る(鍵も登録も要らない)
+    const WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+      + "?latitude=35.6895&longitude=139.6917"
+      + "&current=temperature_2m"
+      + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+      + "&timezone=Asia%2FTokyo&forecast_days=1";
+
+    // 天気の番号(WMO コード)を言葉にする
+    function weatherName(code) {
+      if (code === 0) return "☀️ 快晴";
+      if (code === 1) return "🌤️ 晴れ";
+      if (code === 2) return "⛅ 晴れ時々くもり";
+      if (code === 3) return "☁️ くもり";
+      if (code === 45 || code === 48) return "🌫️ 霧";
+      if (code >= 51 && code <= 57) return "🌦️ 霧雨";
+      if (code >= 61 && code <= 67) return "🌧️ 雨";
+      if (code >= 71 && code <= 77) return "❄️ 雪";
+      if (code >= 80 && code <= 82) return "🌦️ にわか雨";
+      if (code === 85 || code === 86) return "🌨️ にわか雪";
+      if (code >= 95) return "⛈️ 雷雨";
+      return "天気不明";
+    }
+
+    async function showWeather() {
+      const place = document.getElementById("weather");
+      try {
+        const response = await fetch(WEATHER_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const { current, daily } = await response.json();
+        const degree = (n) => Math.round(n) + 0 + "℃"; // + 0 は「-0」を「0」にするため
+        place.textContent = "東京の今日 " + weatherName(daily.weather_code[0])
+          + "　いま " + degree(current.temperature_2m)
+          + "(最高 " + degree(daily.temperature_2m_max[0])
+          + " / 最低 " + degree(daily.temperature_2m_min[0]) + ")";
+      } catch (error) {
+        console.error(error);
+        place.textContent = "東京の天気を取れませんでした。あとで開き直してください。";
+      }
+    }
+
+    // 開いた時も、「戻る」で戻ってきた時も取り直す
+    window.addEventListener("pageshow", showWeather);
+
+    // 下の端を行ったり来たり歩く黒猫。押すと「さいきんの覚え書き」から一つ話す
+    const cat = document.getElementById("cat");
+    const bubble = document.getElementById("bubble");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)"); // 動きを減らす設定なら歩かない
+    const CAT_SPEED = 40;      // 一秒に進む点の数
+    const TALK_TIME = 6000;    // 吹き出しを出しておく時間(ミリ秒)
+    let catX = 0, catStep = 1, catTime = null, talkTimer = null, lastMemo = null;
+
+    function walk(time) {
+      // 別のタブから戻った時に飛ばないよう、一度に進む時間は短く抑える
+      const seconds = catTime === null ? 0 : Math.min((time - catTime) / 1000, 0.1);
+      catTime = time;
+      const end = Math.max(0, document.documentElement.clientWidth - cat.offsetWidth);
+      const resting = calm.matches || talkTimer !== null;
+      if (!resting) {
+        catX += catStep * CAT_SPEED * seconds;
+        if (catX >= end) catStep = -1;
+        if (catX <= 0) catStep = 1;
+      }
+      catX = Math.max(0, Math.min(catX, end));
+      cat.style.transform = "translateX(" + catX + "px)";
+      cat.classList.toggle("left", catStep < 0);
+      cat.classList.toggle("still", resting);
+      requestAnimationFrame(walk);
+    }
+
+    function talk() {
+      const memos = [...document.querySelectorAll("#memos li")]
+        .map((li) => li.textContent.trim()).filter(Boolean);
+      // 二つ以上あれば、続けて同じ物は話さない
+      const others = memos.filter((memo) => memo !== lastMemo);
+      const choices = others.length ? others : memos;
+      lastMemo = choices[Math.floor(Math.random() * choices.length)] || null;
+      bubble.textContent = lastMemo || "覚え書きは、まだないよ";
+
+      // 猫の真上に出し、画面の端からははみ出さない
+      const width = bubble.offsetWidth, middle = catX + cat.offsetWidth / 2;
+      const right = document.documentElement.clientWidth - width - 8;
+      const x = Math.max(8, Math.min(middle - width / 2, right));
+      bubble.style.left = x + "px";
+      bubble.style.setProperty("--tip", Math.max(18, Math.min(middle - x, width - 18)) + "px");
+
+      clearTimeout(talkTimer);
+      talkTimer = setTimeout(() => {
+        bubble.textContent = "";
+        talkTimer = null;
+      }, TALK_TIME);
+    }
+
+    cat.addEventListener("click", talk);
+    requestAnimationFrame(walk);
+  </script>
+</body>
+</html>
